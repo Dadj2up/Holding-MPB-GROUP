@@ -1,0 +1,54 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Mon espace — MPB GROUP</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#F1F3F9;color:#14213D;padding:16px;max-width:460px;margin:auto}input,button,select{width:100%;box-sizing:border-box;font-size:16px;padding:14px;border-radius:14px;border:1px solid #DCE4F3;margin:6px 0}button{background:#14213D;color:#fff;font-weight:700}
+.h{background:linear-gradient(140deg,#0B1530,#1E3F9A);color:#fff;border-radius:22px;padding:20px;border:1px solid #C9A24B}.h b{display:block;font-size:36px}.c{display:flex;justify-content:space-between;gap:10px;background:#fff;border-radius:16px;padding:14px;margin:8px 0;box-shadow:0 4px 14px rgba(20,33,61,.08)}.c b{white-space:nowrap}small{color:#6B7280}.r{color:#C00}.h2{font-size:20px;font-weight:800;margin:18px 0 6px}.tot{text-align:center;font-size:40px;font-weight:800;margin:16px 0}.tot button{width:auto;padding:8px 14px;font-size:20px;vertical-align:middle}
+.ev{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #E5E7EB}.ev b{white-space:nowrap}
+.wv{display:flex;background:#fff;border-radius:18px;overflow:hidden;margin:12px 0;box-shadow:0 4px 16px rgba(20,33,61,.12);cursor:pointer}.wi{width:30%;display:flex;align-items:center;justify-content:center;font-size:46px;min-height:104px}.wc{flex:1;padding:14px;min-width:0}.wt{display:flex;justify-content:space-between;gap:8px;font-weight:700}.wt b{font-size:18px;white-space:nowrap}
+.wl{display:inline-block;background:#FFE4E4;color:#D90000;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;margin-top:10px}
+#v{position:fixed;inset:0;background:#F1F1F1;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 40px;text-align:center;z-index:5}#v .ev{text-align:left}
+</style>
+<div id="a"><div class="h">MPB GROUP<b>Mon espace</b></div><input id="t" inputmode="tel" placeholder="Votre téléphone"><input id="k" type="password" placeholder="Votre code personnel"><button id="go">Se connecter</button><p id="e" class="r"></p></div><div id="d"></div><div id="v" hidden></div>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+const db=firebase.initializeApp({apiKey:"AIzaSyBaz__Dzdrwame2s7yp62Yv-os_ft-A8-4",authDomain:"mperfect-pub-prime.firebaseapp.com",projectId:"mperfect-pub-prime",storageBucket:"mperfect-pub-prime.firebasestorage.app",messagingSenderId:"142967507124",appId:"1:142967507124:web:5f9e5667f8aec550beafe1"}).firestore(),$=i=>document.getElementById(i);
+const phn=t=>String(t||'').replace(/\D/g,'').slice(-9);
+const b64=u=>{let t='';new Uint8Array(u).forEach(c=>t+=String.fromCharCode(c));return btoa(t)},ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function ivDerive(tel,code){const en=new TextEncoder(),bs=await crypto.subtle.importKey('raw',en.encode(String(code).trim().toUpperCase()),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:en.encode('mpb-inv|'+phn(tel)),iterations:300000},bs,512));
+  return{doc:[...bits.slice(0,32)].map(x=>x.toString(16).padStart(2,'0')).join(''),key:b64(bits.slice(32))}}
+const F=v=>Number(v).toLocaleString('fr-FR')+' F',h=t=>String(t||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),J=d=>d?d.split('-').reverse().join('/'):'',now=()=>new Date().toISOString().slice(0,10);
+let un,me;
+$('go').onclick=async()=>{const e=$('e');e.textContent='Connexion…';try{const k=await ivDerive($('t').value,$('k').value),key=await crypto.subtle.importKey('raw',ub64(k.key),'AES-GCM',false,['decrypt']);
+ if(un)un();me={tel:$('t').value,k,key};un=db.collection('mperfect-pub').doc('invp-perso-'+k.doc).onSnapshot(async s=>{if(!s.exists){out();e.textContent='Téléphone ou code incorrect.';return}const x=s.data(),S=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(x.iv)},key,ub64(x.c))));show(S,x.ts)},()=>{e.textContent='Accès impossible. Vérifiez la connexion.'})}catch(x){e.textContent='Erreur de connexion.'}};
+const enc=async(txt,k64)=>{const iv=crypto.getRandomValues(new Uint8Array(12)),ck=await crypto.subtle.importKey('raw',ub64(k64),'AES-GCM',false,['encrypt']);return{c:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,new TextEncoder().encode(txt))),iv:b64(iv),ts:Date.now()}};
+async function chg(){const a=$('c1').value.trim().toUpperCase(),b=$('c2').value.trim().toUpperCase();if(a.length<6)return alert('6 caractères minimum.');if(a!==b)return alert('Les deux codes sont différents.');
+ try{const n=await ivDerive(me.tel,a),col=db.collection('mperfect-pub'),old=me.k;if(n.doc===old.doc)return alert('C’est déjà votre code.');
+  const x=(await col.doc('invp-perso-'+old.doc).get()).data(),txt=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(x.iv)},me.key,ub64(x.c)));
+  await col.doc('invp-perso-chg-'+n.doc).delete();await col.doc('invp-perso-'+n.doc).set(await enc(txt,n.key));await col.doc('invp-perso-chg-'+old.doc).set(await enc(JSON.stringify({doc:n.doc,key:n.key}),old.key));
+  if(un)un();await col.doc('invp-perso-'+old.doc).delete();alert('Code modifié. Connectez-vous avec le nouveau code.');out()}
+ catch(e){alert('Modification impossible : '+(e.code||e.message))}}
+async function demande(q){try{const ref=db.collection('mperfect-pub').doc('invp-perso-req-'+me.k.doc),r=await ref.get();let L=[];if(r.exists){const x=r.data();L=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(x.iv)},me.key,ub64(x.c))))}
+  L.push(q);await ref.set(await enc(JSON.stringify(L),me.k.key));alert('Demande envoyée. Elle sera appliquée dès que la banque MPB GROUP sera ouverte.')}catch(e){alert('Envoi impossible : '+(e.code||e.message))}}
+function nouveau(){const n=$('nn').value.trim(),u=$('nd').value;if(!n)return alert('Donnez un nom.');if(u&&u<=now())return alert('Choisissez une date future.');if(!confirm('Créer « '+n+' »'+(u?' bloqué jusqu’au '+J(u):'')+' ?'))return;demande({k:'new',id:Date.now(),n,u})}
+function bloquer(c){const u=$('bd').value;if(!u||u<=now())return alert('Choisissez une date future.');if(!confirm('Bloquer jusqu’au '+J(u)+' ? Aucun retrait avant cette date.'))return;demande({k:'lock',c,u})}
+function out(){opened='';$('v').hidden=true;document.body.style.overflow='';$('d').innerHTML='';$('a').hidden=false;$('k').value=''}
+function quit(){if(un)un();$('e').textContent='';out()}
+let D,T,hide=0,opened='';
+const M=v=>hide?'••••':F(v),row=(a,v)=>'<div class="ev"><span>'+a+'</span><b>'+M(v)+'</b></div>',COL=['#7ADFFF','#C2FFB3','#74F9E1','#ABA0FF','#C5EDFF','#FFC49B'],lock=u=>u&&u>now(),
+ tx=o=>'<div class="ev"><span>'+J(o.d)+' · '+h(o.t)+'<br><small>'+h(o.f)+' → '+h(o.to)+'</small></span><b>'+M(o.v*(o.s<0?-1:1))+'</b></div>';
+function eye(){hide^=1;show(D,T)}
+function ouvrir(i){opened=i;show(D,T)}
+function show(S,ts){D=S;T=ts;$('a').hidden=true;
+ const tot=S.cur+S.ret+S.bq+S.cf.reduce((t,f)=>t+f.v,0);
+ $('d').innerHTML='<div class="h">👥 '+h(S.n)+'<small style="display:block;color:#C9D3E6">Mis à jour le '+new Date(ts).toLocaleString('fr-FR')+'</small></div>'
+ +(S.rem?'<div class="h2">👑 Rémunérations du PDG</div>'+S.rem.l.map(r=>row(h(r[0])+' — sur son compte',r[1])).join('')+row('<b>Total en attente</b>',S.rem.a)+row('<b>Total versé au PDG</b>',S.rem.p)+'<div class="h2">👑 Compte du PDG</div>':'')
+ +row('💰 Compte courant',S.cur)+row('👴 Retraite',S.ret)+row('🔒 Compte bloqué'+(S.bqu?'<br><small>jusqu’au '+J(S.bqu)+'</small>':''),S.bq)
+ +'<div class="tot">'+M(tot)+' <button onclick="eye()">'+(hide?'👁️':'🙈')+'</button></div><div class="h2">🗄️ Mes coffres</div>'
+ +S.cf.map((f,n)=>'<div class="wv" onclick="ouvrir(\''+h(f.i)+'\')"><div class="wi" style="background:'+COL[n%6]+'">'+h(f.ic)+'</div><div class="wc"><div class="wt"><span>'+h(f.n)+(f.p?' '+f.p+'%':'')+'</span><b>'+M(f.v)+'</b></div>'+(lock(f.u)?'<span class="wl">🔒 Bloqué jusqu’au '+J(f.u)+'</span>':'')+'</div></div>').join('')
+ +'<div class="h2">➕ Créer un coffre</div><input id="nn" maxlength="40" placeholder="Nom du coffre"><label><small>Bloqué jusqu’au (vide = coffre libre)</small><input id="nd" type="date"></label><button onclick="nouveau()">Créer le coffre</button>'
+ +'<div class="h2">📒 Mes transactions</div>'+S.op.map(tx).join('')
+ +'<div class="h2">🔑 Changer mon code</div><input id="c1" type="password" placeholder="Nouveau code (6 caractères minimum)"><input id="c2" type="password" placeholder="Répétez le nouveau code"><button onclick="chg()">Enregistrer mon nouveau code</button><button onclick="quit()">Se déconnecter</button>';
+ const f=S.cf.find(f=>f.i===opened),v=$('v');v.hidden=!f;document.body.style.overflow=f?'hidden':'';if(!f)return;
+ const nom='Coffre '+f.n+' de '+S.n;
+ v.innerHTML='<button onclick="ouvrir(\'\')">❮ Retour</button><div class="h2">'+h(f.ic)+' '+h(f.n)+(f.p?' '+f.p+'%':'')+'</div><div class="tot">'+M(f.v)+' <button onclick="eye()">'+(hide?'👁️':'🙈')+'</button></div>'+(lock(f.u)?'<div class="wl">🔒 Bloqué jusqu’au '+J(f.u)+'</div>':'')
+ +'<input id="bd" type="date"><button onclick="bloquer(\''+h(f.i)+'\')">🔒 '+(lock(f.u)?'Prolonger le blocage':'Bloquer')+'</button>'+S.op.filter(o=>o.f===nom||o.to===nom).map(tx).join('')}
+</script></html>
